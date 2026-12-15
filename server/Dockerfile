@@ -24,8 +24,8 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 
-# # Run as non-root user
-# USER node
+# Run as non-root user
+USER node
 
 EXPOSE 8000
 
