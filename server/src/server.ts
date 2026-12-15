@@ -1,5 +1,8 @@
 import app from './app.js';
 import { env } from './config/index.js';
+import { connectToDatabase } from './db/index.js';
+
+await connectToDatabase();
 
 const server = app.listen(env.PORT);
 

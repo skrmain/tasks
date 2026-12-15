@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { todoRoutes } from './modules/todo/todo.routes.js';
+import { taskRoutes } from './modules/task/task.routes.js';
 
 import { requestLoggerMiddleware } from './middlewares/request-logger.js';
 import { notFoundMiddleware } from './middlewares/not-found.js';
@@ -14,7 +14,7 @@ app.use(express.json({ limit: '2kb' }));
 
 app.get('/', (_req, res) => res.json({ status: 'ok' }));
 
-app.use('/todos', todoRoutes);
+app.use('/tasks', taskRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorHandlerMiddleware);

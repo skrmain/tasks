@@ -1,4 +1,4 @@
-# todo-api
+# tasks-api
 
 ## Ref
 
@@ -7,7 +7,7 @@
 ## Notes
 
 ```sh
-docker build -t todo-api .
+docker build -t tasks-api .
 
-docker run --rm --name todo-api -p 8000:8000 todo-api
+docker run --rm --name tasks-api -p 8000:8000 tasks-api
 ```
