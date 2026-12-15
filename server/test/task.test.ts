@@ -5,8 +5,27 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 
 import app from '../src/app.js';
 import { TaskModel } from '../src/modules/task/task.model.js';
+import { makeString } from './helpers.js';
 
 let mongoServer: MongoMemoryServer;
+
+function expectValidationError(
+    response: { status: number; body: unknown },
+    expectedIssues: { path: string[]; message: string }[],
+) {
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+        error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Request validation failed.',
+            details: {
+                issues: expect.arrayContaining(
+                    expectedIssues.map((issue) => expect.objectContaining(issue)),
+                ),
+            },
+        },
+    });
+}
 
 describe('api: tasks', () => {
     beforeAll(async () => {
@@ -21,6 +40,98 @@ describe('api: tasks', () => {
 
     beforeEach(async () => {
         await TaskModel.deleteMany({});
+    });
+
+    describe('POST /tasks body validation', () => {
+        it('accepts a title at the maximum length without a description', async () => {
+            const title = makeString(255);
+            const response = await request(app).post('/tasks').send({ title });
+
+            expect(response.status).toBe(201);
+            expect(response.body).toMatchObject({
+                id: expect.any(String),
+                title,
+                completed: false,
+                isDeleted: false,
+            });
+        });
+
+        it('rejects a title over the maximum length', async () => {
+            const title = makeString(256);
+            const response = await request(app).post('/tasks').send({
+                title,
+                description: 'Valid description',
+            });
+
+            expectValidationError(response, [{ path: ['title'], message: 'Title is too long' }]);
+
+            const listResponse = await request(app).get('/tasks');
+            expect(listResponse.status).toBe(200);
+            expect(listResponse.body).toStrictEqual([]);
+        });
+
+        it('accepts a description at the maximum length', async () => {
+            const description = makeString(1024);
+            const response = await request(app).post('/tasks').send({
+                title: 'Valid title',
+                description,
+            });
+
+            expect(response.status).toBe(201);
+            expect(response.body).toMatchObject({
+                id: expect.any(String),
+                title: 'Valid title',
+                description,
+                completed: false,
+                isDeleted: false,
+            });
+        });
+
+        it('rejects a description over the maximum length', async () => {
+            const description = makeString(1025);
+            const response = await request(app).post('/tasks').send({
+                title: 'Valid title',
+                description,
+            });
+
+            expectValidationError(response, [
+                { path: ['description'], message: 'Description is too long' },
+            ]);
+
+            const listResponse = await request(app).get('/tasks');
+            expect(listResponse.status).toBe(200);
+            expect(listResponse.body).toStrictEqual([]);
+        });
+
+        it('accepts a title and description at their maximum lengths', async () => {
+            const title = makeString(255);
+            const description = makeString(1024);
+            const response = await request(app).post('/tasks').send({ title, description });
+
+            expect(response.status).toBe(201);
+            expect(response.body).toMatchObject({
+                id: expect.any(String),
+                title,
+                description,
+                completed: false,
+                isDeleted: false,
+            });
+        });
+
+        it('returns validation issues for both fields when both exceed their limits', async () => {
+            const title = makeString(256);
+            const description = makeString(1025);
+            const response = await request(app).post('/tasks').send({ title, description });
+
+            expectValidationError(response, [
+                { path: ['title'], message: 'Title is too long' },
+                { path: ['description'], message: 'Description is too long' },
+            ]);
+
+            const listResponse = await request(app).get('/tasks');
+            expect(listResponse.status).toBe(200);
+            expect(listResponse.body).toStrictEqual([]);
+        });
     });
 
     it('creates a task and returns it in the task list', async () => {
