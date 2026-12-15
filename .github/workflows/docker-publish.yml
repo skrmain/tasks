@@ -7,7 +7,7 @@ on:
     workflow_dispatch:
 
 env:
-    IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}
+    IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.DOCKERHUB_REPO_NAME }}
 
 jobs:
     build-and-push:
@@ -39,7 +39,8 @@ jobs:
             - name: Build and push
               uses: docker/build-push-action@v6
               with:
-                  context: .
+                  context: server
+                  file: server/Dockerfile
                   push: true
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
