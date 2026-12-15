@@ -1,17 +1,18 @@
 import app from './app.js';
 import { env } from './config/index.js';
 import { connectToDatabase } from './db/index.js';
+import { log, logError } from './utils/logger.js';
 
 await connectToDatabase();
 
 const server = app.listen(env.PORT);
 
 server.on('listening', () => {
-    console.log(`PID: ${process.pid} | Server is listening on port ${env.PORT}`);
+    log(`Server is listening on port ${env.PORT}`);
 });
 
 server.on('error', (err) => {
-    console.error(`PID: ${process.pid} | Server error:`, err);
+    logError(`Server error:`, err);
     process.exit(1);
 });
 
@@ -25,7 +26,7 @@ let shuttingDown = false;
 function gracefulShutdown(signal: string) {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log(`PID: ${process.pid} received ${signal}, closing...`);
+    log(`Received ${signal}, closing...`);
 
     // Stop accepting new connections, wait for in-flight requests
     server.close(async () => {
@@ -38,7 +39,7 @@ function gracefulShutdown(signal: string) {
 
     // Safety net: force exit if something hangs
     setTimeout(() => {
-        console.error(`PID: ${process.pid} forced exit`);
+        logError(`Forced exit`);
         process.exit(1);
     }, 10_000).unref();
 }

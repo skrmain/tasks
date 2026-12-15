@@ -2,6 +2,7 @@ import type { ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 
 import { AppError } from '../errors/app-error.js';
+import { logError } from '../utils/logger.js';
 
 function isBodyParsingError(error: unknown): error is { status: number; type: string } {
     return (
@@ -62,7 +63,7 @@ export const errorHandlerMiddleware: ErrorRequestHandler = (error, _req, res, _n
         return;
     }
 
-    console.error('Unhandled request error:', error);
+    logError('Unhandled request error:', error);
     res.status(500).json({
         error: {
             code: 'INTERNAL_SERVER_ERROR',

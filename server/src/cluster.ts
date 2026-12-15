@@ -1,8 +1,9 @@
 import cluster from 'node:cluster';
 import { env } from './config/index.js';
+import { log, logError } from './utils/logger.js';
 
 if (cluster.isPrimary) {
-    console.log(`Primary ${process.pid} starting ${env.WORKERS} workers`);
+    log(`Primary starting ${env.WORKERS} workers`);
 
     let shuttingDown = false;
 
@@ -11,17 +12,17 @@ if (cluster.isPrimary) {
     cluster.on('exit', (worker, code) => {
         if (shuttingDown) return;
         if (code === 1) {
-            console.error(`Worker ${worker.process.pid} failed to start. Not restarting.`);
+            logError(`Worker failed to start. Not restarting.`);
             return;
         }
-        console.log(`Worker ${worker.process.pid} died. Restarting...`);
+        log(`Worker died. Restarting...`);
         cluster.fork();
     });
 
     const shutdown = (signal: string) => {
         if (shuttingDown) return;
         shuttingDown = true;
-        console.log(`Primary received ${signal}, stopping workers...`);
+        log(`Primary received ${signal}, stopping workers...`);
 
         for (const worker of Object.values(cluster.workers ?? {})) {
             worker?.process.kill('SIGTERM');

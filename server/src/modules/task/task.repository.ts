@@ -19,7 +19,7 @@ export const taskRepository = {
 
     updateTask: async (id: string, updatedFields: UpdateTaskInput) => {
         return TaskModel.findByIdAndUpdate(id, updatedFields, {
-            new: true,
+            returnDocument: 'after',
             runValidators: true,
         });
     },
@@ -28,7 +28,7 @@ export const taskRepository = {
         return TaskModel.findByIdAndUpdate(
             id,
             { isDeleted: true, deletedAt: new Date() },
-            { new: true, runValidators: true },
+            { returnDocument: 'after', runValidators: true },
         );
     },
 };
